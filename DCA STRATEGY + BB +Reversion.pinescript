@@ -1,0 +1,40 @@
+//@version=5
+// made by Ahmed-GoCode
+
+strategy("DCA Strategy with Mean Reversion and Bollinger Band", overlay=true)
+
+investment_amount = input.float(100, title="Investment Amount (USD)", tooltip="Amount to be invested in each buy order (in USD)")
+open_date = input.time(timestamp("2024-01-01 00:00:00"), title="Open All Positions On", tooltip="Date when to start opening positions for DCA strategy")
+close_date = input.time(timestamp("2024-08-04 00:00:00"), title="Close All Positions On", tooltip="Date when to close all open positions for DCA strategy")
+
+source = input.source(title="Source", defval=close, group="Bollinger Band Parameter", tooltip="The price source to calculate the Bollinger Bands (e.g., closing price)")
+length = input.int(200, minval=1, title='Period', group="Bollinger Band Parameter", tooltip="Period for the Bollinger Band calculation (e.g., 200-period moving average)")
+mult = input.float(2, minval=0.1, maxval=50, step=0.1, title='Standard Deviation', group="Bollinger Band Parameter", tooltip="Multiplier for the standard deviation to define the upper and lower bands")
+
+tf = input.timeframe(title="Bollinger Band Timeframe", defval="240", group="Bollinger Band Parameter", tooltip="The timeframe used to calculate the Bollinger Bands (e.g., 4-hour chart)")
+
+[basis, bb_dev] = request.security(syminfo.tickerid, tf, [ta.ema(source, length), mult * ta.stdev(source, length)])
+upper = basis + bb_dev
+lower = basis - bb_dev
+
+plot(basis, color=color.red, title="Middle Band (SMA)")
+plot(upper, color=color.blue, title="Upper Band")
+plot(lower, color=color.blue, title="Lower Band")
+fill(plot(upper), plot(lower), color=color.blue, transp=90)
+
+buy_condition = ta.crossunder(source, lower)
+
+if (buy_condition and time >= open_date and time <= close_date)
+    strategy.order("DCA Buy", strategy.long, qty=investment_amount / close)
+
+if (time >= close_date)
+    strategy.close_all()
+
+var color bgColor = na
+
+if close > upper
+    bgColor := color.red
+else if close < lower
+    bgColor := color.green
+
+bgcolor(bgColor, transp=90, title="Background Color Based on Bollinger Bands")

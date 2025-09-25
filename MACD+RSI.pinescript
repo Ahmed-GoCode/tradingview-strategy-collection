@@ -1,0 +1,50 @@
+//@version=5
+// Made by Ahmed-GoCode
+indicator(title="MACD+RSI", shorttitle="MACD+RSI")
+
+// MACD
+src = input.source(title="Source", defval=close)
+fast_length = input.int(title="MACD Fast Length", defval=12)
+slow_length = input.int(title="MACD Slow Length", defval=26)
+signal_length = input.int(title="MACD Signal Smoothing", minval=1, maxval=50, defval=9)
+sma_source = input.bool(title="MACD Simple MA (Oscillator)", defval=false)
+sma_signal = input.bool(title="MACD Simple MA (Signal Line)", defval=false)
+
+
+// Plot colors
+col_grow_above = #26A69A
+col_grow_below = #FFCDD2
+col_fall_above = #B2DFDB
+col_fall_below = #EF5350
+col_macd = #0094ff
+col_signal = #ff6a00
+
+// Calculating
+sma_1 = ta.sma(src, fast_length)
+ema_1 = ta.ema(src, fast_length)
+fast_ma = sma_source ? sma_1 : ema_1
+sma_2 = ta.sma(src, slow_length)
+ema_2 = ta.ema(src, slow_length)
+slow_ma = sma_source ? sma_2 : ema_2
+macd = fast_ma - slow_ma
+sma_3 = ta.sma(macd, signal_length)
+ema_3 = ta.ema(macd, signal_length)
+signal = sma_signal ? sma_3 : ema_3
+hist = macd - signal
+
+plot(hist, title="Histogram", style=plot.style_columns, color=hist >= 0 ? hist[1] < hist ? col_grow_above : col_fall_above : hist[1] < hist ? col_grow_below : col_fall_below, transp=90)
+plot(macd, title="MACD", color=col_macd, transp=0)
+plot(signal, title="Signal", color=col_signal, transp=0)
+
+
+// RSI
+len = input.int(14, minval=1, title="RSI Length")
+up = ta.rma(math.max(ta.change(src), 0), len)
+down = ta.rma(-math.min(ta.change(src), 0), len)
+rsi = down == 0 ? 100 : up == 0 ? 0 : 100 - 100 / (1 + up / down)
+scale = 50
+move = 0.0
+plot((rsi - 50) * scale - move, color=color.green, transp=0)
+band1 = hline(20 * scale - move)
+band0 = hline(-20 * scale - move)
+fill(band1, band0, color=color.purple, transp=90)
